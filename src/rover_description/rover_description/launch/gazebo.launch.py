@@ -126,6 +126,17 @@ def generate_launch_description():
         ],
     )
 
+    sterowanie = Node(
+        package='rover_control',
+        executable='sterowanie_node',
+        name='rover_sterowanie',
+        output='screen',
+        parameters=[
+            os.path.join(pkg_share, 'config', 'kinematics.yaml'),
+            {'use_sim_time': True},
+        ],
+    )
+
     return LaunchDescription(
         declared_args + [
             set_gz_resource_path,

@@ -12,19 +12,6 @@ DRIVE, REALIGN, SPOT, CRAB = 'DRIVE', 'REALIGN', 'SPOT', 'CRAB'
 
 
 class Kinematyka(Node):
-    """Wszystkie tryby liczone z jednego wzoru bryły sztywnej:  v_i = v + omega x r_i
-
-        DRIVE : vy = 0,        omega = vx * steer / R_min      (Ackermann)
-        SPOT  : vx = vy = 0,   omega z prawej gałki
-        CRAB  : omega = 0,     (vx, vy) = kierunek lewej gałki
-
-    Gaz ze znakiem: R2 = do przodu, L2 = do tyłu (throttle = R2 - L2).
-    W CRAB gałka wybiera OŚ ruchu, a triggery zwrot po tej osi.
-
-    Kąty liczone są z KIERUNKU zadania (twist jednostkowy), a prędkość skalowana
-    osobno gazem - dzięki temu koła ustawiają się też przy stojącym robocie.
-    """
-
     def __init__(self):
         super().__init__('kinematyka')
 

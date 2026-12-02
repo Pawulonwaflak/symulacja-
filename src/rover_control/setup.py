@@ -28,7 +28,7 @@ setup(
             'kinematyka_node = rover_control.kontrola:main',
             'sterowanie_node = rover_control.sterowanie:main',
             'mpc_node = rover_control.mpc:main',
-            'traj_node = rover_control.traj:main',
+            'traj_node = rover_control.traj:main'
         ],
     },
 )

@@ -12,7 +12,8 @@
 <joint name="base_footprint_joint" type="fixed">
   <parent link="base_footprint"/>
   <child link="base_link"/>
-  <origin xyz="0 0 0.27" rpy="0 0 -1.5708"/> 
+  <!-- <origin xyz="0 0 0.27" rpy="0 0 -1.5708"/>  -->
+  <origin xyz="-0.044 0 0.27" rpy="0 0 -1.5708"/>
 </joint>
 
 <link name="base_link">
