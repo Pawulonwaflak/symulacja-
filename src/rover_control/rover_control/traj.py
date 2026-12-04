@@ -35,7 +35,7 @@ class SimpleAStarPlanner(Node):
 
         self.create_subscription(OccupancyGrid, '/map', self.map_cb, 10)
         self.create_subscription(PoseStamped, '/goal_pose', self.goal_cb, 10)
-        self.create_subscription(Odometry, '/odom_ground_truth', self.odom_cb, 10)
+        self.create_subscription(Odometry, '/odom', self.odom_cb, 10)
 
         self.path_pub = self.create_publisher(Path, '/path', 10)
 

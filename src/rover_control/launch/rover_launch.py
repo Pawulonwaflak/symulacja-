@@ -25,6 +25,13 @@ def generate_launch_description():
         output='screen',
     )
 
+    serwo = Node(
+        package='st3215',
+        executable='dane_node',
+        name='dane_node',
+        output='screen',
+    )
+
     map_to_world = Node(
         package='tf2_ros',
         executable='static_transform_publisher',
@@ -38,4 +45,5 @@ def generate_launch_description():
         mpc,
         traj,
         map_to_world,
+        serwo,
     ])

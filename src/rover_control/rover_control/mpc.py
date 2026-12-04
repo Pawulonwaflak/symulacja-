@@ -26,7 +26,7 @@ class MPCSterownik(Node):
         self.dt = 1.0 / self.rate
         self.N = self.declare_parameter('N', 30).value
 
-        self.v_max = self.declare_parameter('v_max', 0.3).value
+        self.v_max = self.declare_parameter('v_max', 0.1).value
         self.v_min = self.declare_parameter('v_min', -0.1).value
         self.omega_max = self.declare_parameter('omega_max', 0.4).value
 
@@ -48,7 +48,7 @@ class MPCSterownik(Node):
         self.setup_mpc()
 
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
-        self.create_subscription(Odometry, '/odom_ground_truth', self.odom_callback, 10)
+        self.create_subscription(Odometry, '/odom', self.odom_callback, 10)
         self.create_subscription(Path, '/path', self.path_callback, 10)
 
         self.create_timer(self.dt, self.tick)
