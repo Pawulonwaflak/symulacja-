@@ -117,8 +117,19 @@ def generate_launch_description():
 
     kinematics = Node(
         package='rover_control',
-        executable='sterowanie_node',
+        executable='kinematyka_node',
         name='rover_kinematics',
+        output='screen',
+        parameters=[
+            os.path.join(pkg_share, 'config', 'kinematics.yaml'),
+            {'use_sim_time': True},
+        ],
+    )
+
+    sterowanie = Node(
+        package='rover_control',
+        executable='sterowanie_node',
+        name='rover_sterowanie',
         output='screen',
         parameters=[
             os.path.join(pkg_share, 'config', 'kinematics.yaml'),
