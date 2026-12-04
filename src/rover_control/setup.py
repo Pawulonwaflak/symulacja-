@@ -1,3 +1,5 @@
+import os
+from glob import glob
 from setuptools import find_packages, setup
 
 package_name = 'rover_control'
@@ -10,6 +12,8 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+        # Dodaje wszystkie pliki *launch.py z katalogu launch/ do instalacji ROS 2
+        (os.path.join('share', package_name, 'launch'), glob(os.path.join('launch', '*launch.[pxy][yma]*'))),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -23,12 +27,11 @@ setup(
         ],
     },
     entry_points={
-    'console_scripts': [
-            #'ackermann_6wheel_node = rover_control.ackermann_6wheel_node:main',
-            'kinematyka_node = rover_control.kontrola:main',
+        'console_scripts': [
             'sterowanie_node = rover_control.sterowanie:main',
             'mpc_node = rover_control.mpc:main',
             'traj_node = rover_control.traj:main',
+            'map_node = rover_control.map:main',
         ],
     },
 )
