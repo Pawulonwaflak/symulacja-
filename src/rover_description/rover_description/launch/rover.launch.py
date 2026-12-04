@@ -28,6 +28,12 @@ def generate_launch_description():
         #     name='map_node',
         #     output='screen'
         # ),
+        Node(
+            package='st3215',
+            executable='dane_node',
+            name='dane_node',
+            output='screen'
+        ),
 
         Node(
          package='tf2_ros',
