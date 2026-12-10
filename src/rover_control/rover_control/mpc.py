@@ -4,8 +4,17 @@ import numpy as np
 import casadi as ca
 import rclpy
 from rclpy.node import Node
+from rclpy.time import Time
+from tf2_ros import Buffer, TransformListener, TransformException
 from geometry_msgs.msg import Twist
-from nav_msgs.msg import Odometry, Path
+from nav_msgs.msg import Path
+
+
+# Najbliższego punktu ścieżki szukamy najwyżej tyle punktów do przodu
+SEARCH_AHEAD = 25
+
+# Robot jest "przy końcu ścieżki", gdy zostało mniej punktów niż tyle
+PATH_END_POINTS = 5
 
 
 def yaw_from_quaternion(q):
@@ -33,16 +42,19 @@ class MPCSterownik(Node):
         self.w_x = self.declare_parameter('w_x', 20.0).value
         self.w_y = self.declare_parameter('w_y', 20.0).value
         self.w_theta = self.declare_parameter('w_theta', 10.0).value
-        # Martwa strefa przy celu [m]: w niej robot staje na stałe. 0.0 = wyłączona
-        self.goal_tolerance = self.declare_parameter('goal_tolerance', 0.10).value
         self.w_v = self.declare_parameter('w_v', 0.1).value
         self.w_omega = self.declare_parameter('w_omega', 1.0).value
         self.w_dv = self.declare_parameter('w_dv', 1.5).value
         self.w_domega = self.declare_parameter('w_domega', 8.0).value
 
+        self.global_frame = self.declare_parameter('global_frame', 'map').value
+        self.robot_frame = self.declare_parameter('robot_frame', 'base_footprint').value
+        self.pose_timeout = self.declare_parameter('pose_timeout', 0.3).value
+        # Martwa strefa przy celu [m]: w niej robot staje na stałe. 0.0 = wyłączona
+        self.goal_tolerance = self.declare_parameter('goal_tolerance', 0.10).value
+
         self.current_state = np.zeros(3)
         self.prev_u = np.zeros(2)
-        self.odom_received = False
         self.path_points = []
         self.last_closest_idx = 0
         self.warm_start_ready = False
@@ -50,8 +62,10 @@ class MPCSterownik(Node):
 
         self.setup_mpc()
 
+        self.tf_buffer = Buffer()
+        self.tf_listener = TransformListener(self.tf_buffer, self)
+
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
-        self.create_subscription(Odometry, '/odom', self.odom_callback, 10)
         self.create_subscription(Path, '/path', self.path_callback, 10)
 
         self.create_timer(self.dt, self.tick)
@@ -136,20 +150,34 @@ class MPCSterownik(Node):
         }
         self.opti.solver('ipopt', solver_options)
 
-    def odom_callback(self, msg: Odometry):
-        x = msg.pose.pose.position.x
-        y = msg.pose.pose.position.y
-        raw_theta = yaw_from_quaternion(msg.pose.pose.orientation)
+    def update_pose(self):
+        try:
+            tf = self.tf_buffer.lookup_transform(
+                self.global_frame, self.robot_frame, Time())
+        except TransformException as e:
+            self.get_logger().warn(
+                f'Brak TF {self.global_frame} -> {self.robot_frame}: {e}',
+                throttle_duration_sec=2.0)
+            return False
+
+        tf_time = Time.from_msg(tf.header.stamp)
+        age = (self.get_clock().now() - tf_time).nanoseconds * 1e-9
+        if age > self.pose_timeout:
+            self.get_logger().warn(
+                f'TF {self.global_frame} -> {self.robot_frame} za stary: {age:.2f} s',
+                throttle_duration_sec=2.0)
+            return False
+
+        x = tf.transform.translation.x
+        y = tf.transform.translation.y
+        raw_theta = yaw_from_quaternion(tf.transform.rotation)
 
         # Kąt "ciągły": bez skoku o 2*pi przy przejściu przez +-pi
-        if self.odom_received:
-            prev_theta = self.current_state[2]
-            theta = prev_theta + angle_difference(raw_theta, prev_theta)
-        else:
-            theta = raw_theta
+        prev_theta = self.current_state[2]
+        theta = prev_theta + angle_difference(raw_theta, prev_theta)
 
         self.current_state = np.array([x, y, theta])
-        self.odom_received = True
+        return True
 
     def path_callback(self, msg: Path):
         if len(msg.poses) < 2:
@@ -188,7 +216,7 @@ class MPCSterownik(Node):
 
         # Szukamy tylko do przodu, żeby na zakręcie nie wrócić na wcześniejszy fragment ścieżki
         search_start = self.last_closest_idx
-        search_end = min(self.last_closest_idx + 25, len(self.path_points))
+        search_end = min(self.last_closest_idx + SEARCH_AHEAD, len(self.path_points))
 
         closest_idx = search_start
         closest_dist = float('inf')
@@ -218,19 +246,22 @@ class MPCSterownik(Node):
         return ref_window
 
     def tick(self):
-        if not self.odom_received or not self.path_points:
+        if not self.update_pose():
+            self.stop()
+            return
+
+        if not self.path_points:
             return
 
         goal_x, goal_y, _ = self.path_points[-1]
         dist_to_goal = math.hypot(goal_x - self.current_state[0], goal_y - self.current_state[1])
-        near_path_end = self.last_closest_idx >= len(self.path_points) - 5
+        near_path_end = self.last_closest_idx >= len(self.path_points) - PATH_END_POINTS
 
         if dist_to_goal < self.goal_tolerance and near_path_end:
             self.goal_reached = True
 
         if self.goal_reached:
-            self.publish_cmd(0.0, 0.0)
-            self.prev_u = np.zeros(2)
+            self.stop()
             return
 
         ref_window = self.get_reference_window()
@@ -278,10 +309,13 @@ class MPCSterownik(Node):
         self.opti.set_initial(self.U, u_shifted)
         self.warm_start_ready = True
 
+    def stop(self):
+        self.publish_cmd(0.0, 0.0)
+        self.prev_u = np.zeros(2)
+
     def publish_cmd(self, v, omega):
         msg = Twist()
         msg.linear.x = v
-        msg.linear.y = 0.0
         msg.angular.z = omega
         self.cmd_pub.publish(msg)
 

@@ -4,7 +4,7 @@ import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 from nav2_msgs.action import ComputePathToPose
-from nav_msgs.msg import Odometry, Path
+from nav_msgs.msg import Path
 from geometry_msgs.msg import PoseStamped
 
 
@@ -12,38 +12,26 @@ class Nav2PathRelay(Node):
     def __init__(self):
         super().__init__('nav2_path_relay')
 
-        self.start_pose = None
         self.path_msg = None
 
         self.planner = ActionClient(self, ComputePathToPose, 'compute_path_to_pose')
 
         self.create_subscription(PoseStamped, '/goal_pose', self.goal_cb, 10)
-        self.create_subscription(Odometry, '/odom_ground_truth', self.odom_cb, 10)
 
         self.path_pub = self.create_publisher(Path, '/path', 10)
         self.create_timer(1.0, self.publish_path)
 
         self.get_logger().info('Pośrednik Nav2 gotowy. Czekam na /goal_pose...')
 
-    def odom_cb(self, msg: Odometry):
-        pose = PoseStamped()
-        pose.header.frame_id = 'map'
-        pose.pose = msg.pose.pose
-        self.start_pose = pose
-
     def goal_cb(self, msg: PoseStamped):
-        if self.start_pose is None:
-            self.get_logger().warn('Brak odometrii! Czekam na /odom_ground_truth.')
-            return
-
         if not self.planner.server_is_ready():
             self.get_logger().warn('planner_server z Nav2 nie jest gotowy.')
             return
 
         goal = ComputePathToPose.Goal()
         goal.goal = msg
-        goal.start = self.start_pose
-        goal.use_start = True
+        # Start bierze planer z TF map -> base_footprint
+        goal.use_start = False
         goal.planner_id = 'GridBased'
 
         future = self.planner.send_goal_async(goal)
