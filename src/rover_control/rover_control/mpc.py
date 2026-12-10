@@ -33,6 +33,8 @@ class MPCSterownik(Node):
         self.w_x = self.declare_parameter('w_x', 20.0).value
         self.w_y = self.declare_parameter('w_y', 20.0).value
         self.w_theta = self.declare_parameter('w_theta', 10.0).value
+        # Martwa strefa przy celu [m]: w niej robot staje na stałe. 0.0 = wyłączona
+        self.goal_tolerance = self.declare_parameter('goal_tolerance', 0.10).value
         self.w_v = self.declare_parameter('w_v', 0.1).value
         self.w_omega = self.declare_parameter('w_omega', 1.0).value
         self.w_dv = self.declare_parameter('w_dv', 1.5).value
@@ -44,6 +46,7 @@ class MPCSterownik(Node):
         self.path_points = []
         self.last_closest_idx = 0
         self.warm_start_ready = False
+        self.goal_reached = False
 
         self.setup_mpc()
 
@@ -63,6 +66,7 @@ class MPCSterownik(Node):
         self.P_x0 = self.opti.parameter(3)
         self.P_u_prev = self.opti.parameter(2)
         self.P_ref = self.opti.parameter(3, self.N)
+        self.P_w_theta = self.opti.parameter()
 
         self.opti.subject_to(self.X[:, 0] == self.P_x0)
 
@@ -89,7 +93,7 @@ class MPCSterownik(Node):
 
             cost += self.w_x * (x_k - x_ref) ** 2
             cost += self.w_y * (y_k - y_ref) ** 2
-            cost += self.w_theta * (1.0 - ca.cos(theta_k - theta_ref))
+            cost += self.P_w_theta * (1.0 - ca.cos(theta_k - theta_ref))
 
             cost += self.w_v * v_k ** 2
             cost += self.w_omega * omega_k ** 2
@@ -116,7 +120,7 @@ class MPCSterownik(Node):
 
         cost += 2.0 * self.w_x * (x_end - x_ref_end) ** 2
         cost += 2.0 * self.w_y * (y_end - y_ref_end) ** 2
-        cost += 2.0 * self.w_theta * (1.0 - ca.cos(theta_end - theta_ref_end))
+        cost += 2.0 * self.P_w_theta * (1.0 - ca.cos(theta_end - theta_ref_end))
 
         self.opti.minimize(cost)
 
@@ -172,8 +176,9 @@ class MPCSterownik(Node):
             points.append(point)
 
         # Planer co 1 s publikuje tę samą ścieżkę, postęp zerujemy tylko przy nowej
-        if len(points) != len(self.path_points):
+        if points != self.path_points:
             self.last_closest_idx = 0
+            self.goal_reached = False
 
         self.path_points = points
 
@@ -220,16 +225,24 @@ class MPCSterownik(Node):
         dist_to_goal = math.hypot(goal_x - self.current_state[0], goal_y - self.current_state[1])
         near_path_end = self.last_closest_idx >= len(self.path_points) - 5
 
-        if dist_to_goal < 0.10 and near_path_end:
+        if dist_to_goal < self.goal_tolerance and near_path_end:
+            self.goal_reached = True
+
+        if self.goal_reached:
             self.publish_cmd(0.0, 0.0)
             self.prev_u = np.zeros(2)
             return
 
         ref_window = self.get_reference_window()
 
+        # Waga orientacji maleje do 0, gdy okno MPC dochodzi do końca ścieżki
+        points_left = len(self.path_points) - 1 - self.last_closest_idx
+        theta_scale = min(1.0, points_left / self.N)
+
         self.opti.set_value(self.P_x0, self.current_state)
         self.opti.set_value(self.P_u_prev, self.prev_u)
         self.opti.set_value(self.P_ref, ref_window)
+        self.opti.set_value(self.P_w_theta, self.w_theta * theta_scale)
 
         if not self.warm_start_ready:
             initial_X = np.zeros((3, self.N + 1))
