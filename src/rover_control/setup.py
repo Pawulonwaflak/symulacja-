@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
         # Dodaje wszystkie pliki *launch.py z katalogu launch/ do instalacji ROS 2
         (os.path.join('share', package_name, 'launch'), glob(os.path.join('launch', '*launch.[pxy][yma]*'))),
+        (os.path.join('share', package_name, 'config'), glob(os.path.join('config', '*.yaml'))),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -32,6 +33,7 @@ setup(
             'mpc_node = rover_control.mpc:main',
             'traj_node = rover_control.traj:main',
             'map_node = rover_control.map:main',
+            'nav2_path_node = rover_control.nav2_path:main',
         ],
     },
 )
