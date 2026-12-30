@@ -10,7 +10,6 @@ from sensor_msgs.msg import JointState
 # Kolejność kół: rl, rr, ml, mr, fl, fr. FLIP i STEER_SIGN kompensują odbite osie jointów w URDF.
 FLIP = [-1, 1, -1, 1, -1, 1]
 STEER_SIGN = -1
-MAX_STEER = math.radians(135.0)
 
 
 class Sterowanie(Node):
@@ -21,6 +20,7 @@ class Sterowanie(Node):
         self.b = self.declare_parameter('b', 0.124).value
         self.wheel_radius = self.declare_parameter('wheel_radius', 0.063).value
         self.rate = self.declare_parameter('rate', 50.0).value
+        self.max_steer = math.radians(self.declare_parameter('steer_limit_deg', 90.0).value)
 
         a = self.a
         b = self.b
@@ -104,10 +104,10 @@ class Sterowanie(Node):
             else:
                 angle = prev_angle + diff
 
-            if angle > MAX_STEER:
+            if angle > self.max_steer:
                 angle = angle - math.pi
                 speed = -speed
-            elif angle < -MAX_STEER:
+            elif angle < -self.max_steer:
                 angle = angle + math.pi
                 speed = -speed
 

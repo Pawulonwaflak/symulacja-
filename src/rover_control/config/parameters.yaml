@@ -1,0 +1,13 @@
+/**:                              # wspólne, zmiana wymaga ponownego uruchomienia
+  ros__parameters:
+    a: 0.198                      # odległość osi środkowej od przedniej i tylnej [m]
+    b: 0.124                      # połowa rozstawu kół [m]
+    wheel_radius: 0.063           # promień koła [m]
+    steer_limit_deg: 90.0         # zakres skrętu kół [+/- stopnie]
+ 
+kinematyka:                       # można zmieniać podczas pracy łazika
+  ros__parameters:
+    v_max: 0.24                   # prędkość liniowa przy pełnym gazie [m/s]
+    omega_max_spot: 0.6           # prędkość kątowa obrotu w miejscu [rad/s]
+    ackermann_max_deg: 40.0       # maks. skręt po łuku, wyznacza promień R_min
+ 

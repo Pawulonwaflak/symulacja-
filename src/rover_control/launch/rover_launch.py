@@ -17,6 +17,8 @@ def generate_launch_description():
     sim = LaunchConfiguration('sim')
     use_sim_time = ParameterValue(sim, value_type=bool)
 
+    config = os.path.join(get_package_share_directory('rover_control'), 'config', 'parameters.yaml')
+
     # Podmienia use_sim_time w całym yaml (planner_server i global_costmap)
     nav2_params = RewrittenYaml(
         source_file=os.path.join(
@@ -30,7 +32,7 @@ def generate_launch_description():
         executable='sterowanie_node',
         name='sterowanie_node',
         output='screen',
-        parameters=[{'use_sim_time': use_sim_time}],
+        parameters=[config, {'use_sim_time': use_sim_time}],
     )
 
     mpc = Node(
@@ -84,6 +86,7 @@ def generate_launch_description():
         executable='dane_node',
         name='dane_node',
         output='screen',
+        parameters=[config],
         condition=UnlessCondition(sim),
     )
 

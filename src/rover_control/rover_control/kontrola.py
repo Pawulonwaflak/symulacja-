@@ -3,10 +3,18 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import Float64MultiArray
 from sensor_msgs.msg import Joy, JointState
+from rcl_interfaces.msg import SetParametersResult
 
 # Kolejność kół: ['rl', 'rr', 'ml', 'mr', 'fl', 'fr']
 FLIP = [-1, 1, -1, 1, -1, 1]
 STEER_SIGN = -1
+
+DYNAMIC = {
+    'v_max': (0.05, 0.29),
+    'omega_max_spot': (0.1, 1.2),
+    'ackermann_max_deg': (10.0, 60.0),
+}
+STATIC = ('a', 'b', 'wheel_radius', 'steer_limit_deg')
 
 DRIVE, REALIGN, SPOT, CRAB = 'DRIVE', 'REALIGN', 'SPOT', 'CRAB'
 
@@ -99,11 +107,29 @@ class Kinematyka(Node):
         self.js_sub = self.create_subscription(JointState, '/joint_states', self.js_callback, 10)
 
         self.create_timer(1.0 / self.rate, self.tick)
+        self.add_on_set_parameters_callback(self.on_params)
         self.get_logger().info(
             'Uruchomiono. DRIVE: L1 czuwak, R2 gaz, L2 wstecz, lewa gałka X skręt | '
             'SPOT: prawa gałka X obrót | CRAB: lewa gałka oś ruchu, R2 przód / L2 tył')
 
     ##################### JOY #########################
+    def on_params(self, params):
+        # najpierw sprawdzamy wszystkie, dopiero potem zmieniamy
+        for p in params:
+            if p.name in STATIC:
+                return SetParametersResult(
+                    successful=False, reason=f'{p.name}: zmień w YAML i uruchom ponownie')
+            if p.name in DYNAMIC:
+                lo, hi = DYNAMIC[p.name]
+                if not isinstance(p.value, float) or not lo <= p.value <= hi:
+                    return SetParametersResult(
+                        successful=False, reason=f'{p.name}: dozwolony zakres {lo}-{hi}')
+        for p in params:
+            if p.name in DYNAMIC:
+                setattr(self, p.name, p.value)
+        self.R_min = self.b + self.a / math.tan(math.radians(self.ackermann_max_deg))
+        return SetParametersResult(successful=True)
+
     def apply_deadzone(self, val):
         if abs(val) < self.deadzone:
             return 0.0

@@ -34,6 +34,7 @@ setup(
             'traj_node = rover_control.traj:main',
             'map_node = rover_control.map:main',
             'nav2_path_node = rover_control.nav2_path:main',
+            'kontrola_node = rover_control.kontrola:main'
         ],
     },
 )

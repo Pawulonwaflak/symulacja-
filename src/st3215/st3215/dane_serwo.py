@@ -35,7 +35,8 @@ class DaneSerwo(Node):
         ##################OGRANICZENIA#######################
         self.MAX_VELOCITY = int(self.declare_parameter('MAX_VELOCITY', 3000).value)  # kroki/s
         self.MIN_VELOCITY = int(self.declare_parameter('MIN_VELOCITY', 100).value)   # kroki/s, poniżej -> 0 (martwa strefa)
-        self.MAX_STEER_DEG = float(self.declare_parameter('MAX_STEER_DEG', 90.0).value)  # +/- st od CENTER
+        self.MAX_STEER_DEG = float(self.declare_parameter('MAX_STEER_DEG', 90.0).value)
+        self.MAX_STEER_DEG = float(self.declare_parameter('steer_limit_deg', 90.0).value)  # +/- st od CENTER
         self.MAX_STEER_RAD = math.radians(self.MAX_STEER_DEG)
 
         ##################RUCH SERW SKRĘTU####################
