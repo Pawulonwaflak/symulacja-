@@ -1,6 +1,6 @@
 controller_manager:
   ros__parameters:
-    update_rate: 10          # Hz. Musi byc wielokrotnoscia 1/max_step_size
+    update_rate: 100          # Hz. Musi byc wielokrotnoscia 1/max_step_size
                               # swiata (0.001 s -> 1000 Hz), inaczej gubisz cykle.
     use_sim_time: true
 

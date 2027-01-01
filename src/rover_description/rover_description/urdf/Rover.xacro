@@ -5,7 +5,7 @@
              default="$(find rover_description)/config/controllers.yaml"/>
 
 <xacro:include filename="$(find rover_description)/urdf/materials.xacro" />
-<xacro:include filename="$(find rover_description)/urdf/Rover.trans" />
+<!-- <xacro:include filename="$(find rover_description)/urdf/Rover.trans" /> -->
 <xacro:include filename="$(find rover_description)/urdf/Rover.gazebo" />
 
 <link name="base_footprint"/>
@@ -1407,48 +1407,48 @@
   </hardware>
   <joint name="fl_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
   </joint>
   <joint name="fr_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
   </joint>
     <joint name="ml_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
   </joint>
     <joint name="mr_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
   </joint>
   <joint name="rl_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
   </joint>
   <joint name="rr_steer_joint">
   <command_interface name="position">
-    <param name="min">-1.0472</param>
-    <param name="max">1.0472</param>
+    <param name="min">-1.5708</param>
+    <param name="max">1.5708</param>
   </command_interface>
   <state_interface name="position"/>
   <state_interface name="velocity"/>
